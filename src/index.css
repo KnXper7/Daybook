@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  --font-hand: 'Caveat Variable', 'Kalam', 'Patrick Hand', cursive;
+  --color-canvas: #ededef;
+  --color-ink: #26262e;
+  --color-mute: #8e8e9a;
+  --color-line: #ececf0;
+  --color-well: #f4f4f7;
+  --shadow-soft: 0 24px 48px -26px rgba(50, 50, 80, 0.24), 0 2px 8px rgba(50, 50, 80, 0.05);
+  --shadow-pill: 0 8px 18px -8px rgba(50, 50, 80, 0.35), 0 1px 3px rgba(50, 50, 80, 0.1);
+}
+
+:root {
+  /* --b is the "bucket colour" every themed component reads. Neutral by default. */
+  --b: #a3a3ae;
+  --b-on: #ffffff;
+}
+
+/* In the base layer so utilities (font, colour) can override these resets. */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  input,
+  button,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  input:focus,
+  button:focus {
+    outline: none;
+  }
+  /* Text fields show a caret; only buttons need a focus ring. */
+  button:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--b) 60%, transparent);
+    outline-offset: 2px;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+/* White outer card: the "frame". */
+@utility card {
+  background: #fff;
+  border-radius: 28px;
+  box-shadow: var(--shadow-soft);
+}
+
+/* Handwritten journal content: slightly larger so it stays crisp. */
+@utility hand {
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+@utility hand-sm {
+  font-family: var(--font-hand);
+  font-size: 1.2rem;
+  line-height: 1.15;
+  font-weight: 500;
+}
+
+/* Bucket-colour helpers. */
+@utility b-fill {
+  background: var(--b);
+  color: var(--b-on);
+}
+@utility b-soft {
+  background: color-mix(in srgb, var(--b) 15%, white);
+}
+@utility b-text {
+  color: color-mix(in srgb, var(--b) 82%, #1d1d28);
+}
+@utility b-border {
+  border-color: var(--b);
+}
+
+/* Tauri: leave room for the overlaid traffic lights. */
+.tauri .titlebar-pad {
+  padding-top: 44px;
+}
+.drag-strip {
+  display: none;
+}
+.tauri .drag-strip {
+  display: block;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 30px;
+  z-index: 30;
+}
+
+::selection {
+  background: color-mix(in srgb, #937df7 30%, white);
+}

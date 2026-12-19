@@ -1,0 +1,37 @@
+import { create } from 'zustand'
+import { firebaseConfig } from '../firebase.config'
+
+/** Cloud sync needs a Firebase config, and is web-only (Google's popup doesn't work in the Tauri window). */
+export const cloudConfigured = !!firebaseConfig
+export const cloudAvailable = cloudConfigured && !('__TAURI_INTERNALS__' in window)
+
+export interface AuthState {
+  ready: boolean
+  user: null | { uid: string; name: string; email: string }
+  sync: 'idle' | 'saving' | 'saved' | 'error'
+  error?: string
+  /** True when this device and the cloud both hold a journal and the user must pick one. */
+  conflict: boolean
+  signIn: () => Promise<void>
+  signOut: () => Promise<void>
+  resolveConflict: (keep: 'cloud' | 'device') => void
+}
+
+export const useAuth = create<AuthState>()(() => ({
+  ready: !cloudAvailable,
+  user: null,
+  sync: 'idle',
+  conflict: false,
+  signIn: async () => {},
+  signOut: async () => {},
+  resolveConflict: () => {},
+}))
+
+/** Loads Firebase only when it is configured, so the local-only build stays small. */
+let started = false
+export async function startCloud() {
+  if (!cloudAvailable || started) return
+  started = true
+  const { start } = await import('./sync')
+  start()
+}

@@ -1,0 +1,154 @@
+import { initializeApp } from 'firebase/app'
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import { doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore'
+import { firebaseConfig } from '../firebase.config'
+import { useAuth } from './auth'
+import { emptyData, snapshot, useStore } from './store'
+import type { Data } from './types'
+
+/**
+ * Whole-journal sync: one Firestore document per person at users/{uid}/journal/main,
+ * holding the journal as a JSON string. Last write wins.
+ *
+ * `link` remembers which account this device is synced with and the revision it last saw,
+ * so offline edits are pushed (not overwritten) when the cloud copy hasn't moved on.
+ */
+const LINK_KEY = 'daybook.sync'
+type Link = { uid: string; rev: number }
+type Remote = { json: string; updatedAt: number }
+
+const readLink = (): Link | null => {
+  try {
+    return JSON.parse(localStorage.getItem(LINK_KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+const writeLink = (link: Link) => localStorage.setItem(LINK_KEY, JSON.stringify(link))
+const localJson = () => JSON.stringify(snapshot())
+const isEmpty = (d: Data) => !d.entries.length && !d.buckets.length && !d.monthPlan.length && !d.habits.length && !Object.keys(d.timeline).length
+
+const message = (e: unknown) => {
+  const code = (e as { code?: string })?.code ?? ''
+  if (code === 'permission-denied') return 'Firestore refused access. Check that the security rules are published.'
+  if (code === 'auth/unauthorized-domain') return "This site's domain isn't authorised in Firebase Authentication settings."
+  if (code === 'auth/popup-blocked') return 'The sign-in popup was blocked. Allow popups for this site and try again.'
+  return e instanceof Error ? e.message : String(e)
+}
+
+export function start() {
+  const app = initializeApp(firebaseConfig!)
+  const auth = getAuth(app)
+  const db = getFirestore(app)
+  const set = useAuth.setState
+
+  let stopDoc: (() => void) | undefined
+  let stopStore: (() => void) | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let applying = false
+  let pending: Remote | null = null
+
+  const stop = () => {
+    stopDoc?.()
+    stopStore?.()
+    clearTimeout(timer)
+    stopDoc = stopStore = undefined
+    pending = null
+  }
+
+  set({
+    signIn: async () => {
+      try {
+        set({ error: undefined })
+        await signInWithPopup(auth, new GoogleAuthProvider())
+      } catch (e) {
+        const code = (e as { code?: string })?.code
+        if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') set({ error: message(e) })
+      }
+    },
+    signOut: () => signOut(auth),
+  })
+
+  onAuthStateChanged(auth, (user) => {
+    stop()
+    if (!user) {
+      set({ ready: true, user: null, sync: 'idle', conflict: false })
+      return
+    }
+    const uid = user.uid
+    set({ ready: true, user: { uid, name: user.displayName ?? 'Signed in', email: user.email ?? '' }, error: undefined })
+    const ref = doc(db, 'users', uid, 'journal', 'main')
+    const linked = () => readLink()?.uid === uid
+
+    const push = async () => {
+      const updatedAt = Date.now()
+      set({ sync: 'saving' })
+      try {
+        writeLink({ uid, rev: updatedAt })
+        await setDoc(ref, { json: localJson(), updatedAt })
+        set({ sync: 'saved', error: undefined })
+      } catch (e) {
+        set({ sync: 'error', error: message(e) })
+      }
+    }
+
+    const apply = (remote: Remote) => {
+      applying = true
+      try {
+        useStore.getState().replaceAll({ ...emptyData(), ...(JSON.parse(remote.json) as Data) })
+      } finally {
+        applying = false
+      }
+      writeLink({ uid, rev: remote.updatedAt })
+      set({ sync: 'saved', error: undefined })
+    }
+
+    set({
+      resolveConflict: (keep) => {
+        if (keep === 'cloud' && pending) apply(pending)
+        else void push()
+        pending = null
+        set({ conflict: false })
+      },
+    })
+
+    stopDoc = onSnapshot(
+      ref,
+      (snap) => {
+        if (snap.metadata.hasPendingWrites) return // our own write, still on its way
+        const remote = snap.exists() ? (snap.data() as Remote) : null
+
+        if (!linked()) {
+          // First time this device meets this account.
+          if (!remote) void push()
+          else if (isEmpty(snapshot()) || remote.json === localJson()) apply(remote)
+          else {
+            pending = remote
+            set({ conflict: true })
+          }
+          return
+        }
+        if (!remote) return void push()
+        if (remote.updatedAt === readLink()!.rev) {
+          // Cloud hasn't changed since we last synced: send up anything edited offline.
+          if (remote.json !== localJson()) void push()
+          else set({ sync: 'saved' })
+        } else if (remote.json !== localJson()) {
+          apply(remote) // another device wrote more recently
+        } else {
+          writeLink({ uid, rev: remote.updatedAt })
+          set({ sync: 'saved' })
+        }
+      },
+      (e) => set({ sync: 'error', error: message(e) }),
+    )
+
+    // Save local edits a moment after typing stops.
+    stopStore = useStore.subscribe(() => {
+      if (applying || !linked()) return
+      set({ sync: 'saving' })
+      clearTimeout(timer)
+      timer = setTimeout(push, 1200)
+    })
+  })
+}
