@@ -13,4 +13,11 @@ import type { FirebaseOptions } from 'firebase/app'
  *   appId: '...',
  * }
  */
-export const firebaseConfig: FirebaseOptions | null = null
+export const firebaseConfig: FirebaseOptions | null = {
+  apiKey: 'AIzaSyD4TOl6yQzurUaqc5lvllL6mJcR_kOGOTo',
+  authDomain: 'daybook-a2125.firebaseapp.com',
+  projectId: 'daybook-a2125',
+  storageBucket: 'daybook-a2125.firebasestorage.app',
+  messagingSenderId: '1087727518154',
+  appId: '1:1087727518154:web:7e036e6cf4e051ebae8f33',
+}
