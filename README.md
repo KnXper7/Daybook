@@ -54,6 +54,18 @@ How it behaves:
 - Signing out keeps the local copy. "Start over" while signed in erases the cloud copy too.
 - A Firestore document is capped at 1 MB, which is several years of entries. Export a backup before it gets close.
 - The Firebase config is not a secret; `firestore.rules` is what keeps each journal private to its owner.
+### Google Calendar link
+
+Backup & sync → Google Calendar. **.ics** downloads your events for a one-off import. When signed in, **Create link**
+publishes a feed you can paste into Google Calendar → Other calendars → From URL; it is refreshed on every save, and
+Google re-reads it a few times a day. The link needs Firebase Storage:
+
+1. Firebase console → Storage → Get started (Storage requires the Blaze plan on new projects; normal use stays in the free quota).
+2. Paste `storage.rules` into the Storage Rules tab and publish.
+3. Make sure `storageBucket` is in `src/firebase.config.ts`.
+
+The feed file has a long random name, so only someone with the link can read it. It contains event titles and times only.
+
 - The macOS app doesn't offer sign-in (Google's popup doesn't work in the Tauri window). Use Backup export/import there.
 
 ## Structure
@@ -80,12 +92,14 @@ src/
     HabitRingCard.tsx      squircle progress-ring card
     BucketManager.tsx      create / rename / recolour / delete buckets
     Onboarding.tsx         first-launch bucket setup + sample-data toggle
-    BackupPanel.tsx        account, export / import / sample / reset
+    BackupPanel.tsx        account, calendar link, export / import / sample / reset
+    FocusMode.tsx          distraction-free top 3 + deep-work timer (⌘.)
+    WeeklyReview.tsx       weekly scorecard: done / dropped / attention by bucket / waiting on
     Account.tsx            Google button, account card, sync status, conflict chooser
   views/
     DailyLog.tsx           review drawer, the one thing, log stream, top 3, habit rings
     CalendarView.tsx       week time-blocking grid + month grid
-    MonthlyLog.tsx         timeline + habit grid | action plan, habits, weekly dial-in
+    MonthlyLog.tsx         timeline + habit grid | action plan, habit rings
     IndexView.tsx          search across everything, filter by type and bucket
 src-tauri/                 macOS wrapper (config, capabilities, Rust entry, icons)
 ```

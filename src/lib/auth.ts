@@ -12,6 +12,9 @@ export interface AuthState {
   error?: string
   /** True when this device and the cloud both hold a journal and the user must pick one. */
   conflict: boolean
+  /** Public link to the live calendar feed, once switched on. */
+  feedUrl?: string
+  enableFeed: () => Promise<void>
   signIn: () => Promise<void>
   signOut: () => Promise<void>
   resolveConflict: (keep: 'cloud' | 'device') => void
@@ -25,6 +28,7 @@ export const useAuth = create<AuthState>()(() => ({
   signIn: async () => {},
   signOut: async () => {},
   resolveConflict: () => {},
+  enableFeed: async () => {},
 }))
 
 /** Loads Firebase only when it is configured, so the local-only build stays small. */

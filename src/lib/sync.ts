@@ -1,8 +1,10 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
-import { doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore'
+import { doc, getDoc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore'
+import { getStorage, ref as fileRef, uploadString } from 'firebase/storage'
 import { firebaseConfig } from '../firebase.config'
 import { useAuth } from './auth'
+import { buildICS } from './ics'
 import { emptyData, snapshot, useStore } from './store'
 import type { Data } from './types'
 
@@ -30,6 +32,8 @@ const isEmpty = (d: Data) => !d.entries.length && !d.buckets.length && !d.monthP
 
 const message = (e: unknown) => {
   const code = (e as { code?: string })?.code ?? ''
+  if (code === 'storage/unauthorized' || code === 'storage/unknown' || code === 'storage/bucket-not-found')
+    return 'The calendar feed needs Firebase Storage: enable it in the console and publish storage.rules.'
   if (code === 'permission-denied') return 'Firestore refused access. Check that the security rules are published.'
   if (code === 'auth/unauthorized-domain') return "This site's domain isn't authorised in Firebase Authentication settings."
   if (code === 'auth/popup-blocked') return 'The sign-in popup was blocked. Allow popups for this site and try again.'
@@ -40,6 +44,7 @@ export function start() {
   const app = initializeApp(firebaseConfig!)
   const auth = getAuth(app)
   const db = getFirestore(app)
+  const storage = getStorage(app)
   const set = useAuth.setState
 
   let stopDoc: (() => void) | undefined
@@ -72,7 +77,7 @@ export function start() {
   onAuthStateChanged(auth, (user) => {
     stop()
     if (!user) {
-      set({ ready: true, user: null, sync: 'idle', conflict: false })
+      set({ ready: true, user: null, sync: 'idle', conflict: false, feedUrl: undefined })
       return
     }
     const uid = user.uid
@@ -80,12 +85,28 @@ export function start() {
     const ref = doc(db, 'users', uid, 'journal', 'main')
     const linked = () => readLink()?.uid === uid
 
+    // Calendar feed: an .ics file in Storage under a long random name, refreshed with every save.
+    const feedDoc = doc(db, 'users', uid, 'journal', 'feed')
+    let feedSecret: string | undefined
+    const feedPath = () => `feeds/${uid}/${feedSecret}.ics`
+    const uploadFeed = () => uploadString(fileRef(storage, feedPath()), buildICS(snapshot().entries), 'raw', { contentType: 'text/calendar; charset=utf-8', cacheControl: 'no-cache' })
+    const showFeed = () =>
+      set({ feedUrl: `https://firebasestorage.googleapis.com/v0/b/${storage.app.options.storageBucket}/o/${encodeURIComponent(feedPath())}?alt=media` })
+    getDoc(feedDoc)
+      .then((d) => {
+        if (auth.currentUser?.uid !== uid || !d.exists()) return
+        feedSecret = d.data().secret
+        showFeed()
+      })
+      .catch(() => {})
+
     const push = async () => {
       const updatedAt = Date.now()
       set({ sync: 'saving' })
       try {
         writeLink({ uid, rev: updatedAt })
         await setDoc(ref, { json: localJson(), updatedAt })
+        if (feedSecret) await uploadFeed()
         set({ sync: 'saved', error: undefined })
       } catch (e) {
         set({ sync: 'error', error: message(e) })
@@ -104,6 +125,19 @@ export function start() {
     }
 
     set({
+      enableFeed: async () => {
+        try {
+          const secret = feedSecret ?? Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('')
+          feedSecret = secret
+          await uploadFeed()
+          await setDoc(feedDoc, { secret })
+          showFeed()
+          set({ error: undefined })
+        } catch (e) {
+          feedSecret = undefined
+          set({ error: message(e) })
+        }
+      },
       resolveConflict: (keep) => {
         if (keep === 'cloud' && pending) apply(pending)
         else void push()

@@ -271,7 +271,7 @@ function EventForm({ initial, onClose }: { initial: Draft; onClose: () => void }
     else addEntry({ type: 'event', ...fields })
     onClose()
   }
-  const field = 'h-10 w-full rounded-full bg-well px-4 text-[13px] font-semibold'
+  const field = 'h-10 w-full min-w-0 rounded-full bg-well px-3 text-[13px] font-semibold'
   return (
     <form
       style={bstyle(color)}
@@ -290,12 +290,12 @@ function EventForm({ initial, onClose }: { initial: Draft; onClose: () => void }
         aria-label="Event"
         className="hand w-full rounded-2xl bg-well px-4 py-2.5 placeholder:text-[#b9b9c4]"
       />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1.3fr_1fr_1fr]">
-        <label className="col-span-2 block text-xs font-bold text-mute sm:col-span-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <label className="col-span-2 block min-w-0 text-xs font-bold text-mute">
           Date
           <input type="date" required value={d.date} onChange={(e) => e.target.value && setD({ ...d, date: e.target.value })} className={`mt-1 ${field}`} />
         </label>
-        <label className="block text-xs font-bold text-mute">
+        <label className="block min-w-0 text-xs font-bold text-mute">
           Start
           <input
             type="time"
@@ -308,7 +308,7 @@ function EventForm({ initial, onClose }: { initial: Draft; onClose: () => void }
             className={`mt-1 ${field}`}
           />
         </label>
-        <label className="block text-xs font-bold text-mute">
+        <label className="block min-w-0 text-xs font-bold text-mute">
           End
           <input type="time" value={d.end} disabled={!d.start} onChange={(e) => setD({ ...d, end: e.target.value })} className={`mt-1 ${field} disabled:opacity-40`} />
         </label>

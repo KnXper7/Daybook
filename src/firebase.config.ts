@@ -9,6 +9,7 @@ import type { FirebaseOptions } from 'firebase/app'
  *   apiKey: '...',
  *   authDomain: 'your-project.firebaseapp.com',
  *   projectId: 'your-project',
+ *   storageBucket: 'your-project.firebasestorage.app', // needed for the Google Calendar link
  *   appId: '...',
  * }
  */

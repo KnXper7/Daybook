@@ -1,4 +1,5 @@
-import { ChevronRight, Flag, Trash2, X } from 'lucide-react'
+import { ChevronRight, Flag, Forward, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
 import type { Entry } from '../lib/types'
 import { bstyle, moodOf } from '../lib/colors'
 import { fmtTime } from '../lib/dates'
@@ -36,6 +37,7 @@ export default function EntryRow({ entry }: { entry: Entry }) {
   const bucket = useBucket(entry.bucketId)
   const { updateEntry, deleteEntry, setPriority } = useStore.getState()
   const closed = !!entry.status
+  const [delegating, setDelegating] = useState(false)
   const isMood = entry.type === 'mood'
   const color = bucket?.color ?? (isMood ? moodOf(entry.mood).color : undefined)
 
@@ -68,6 +70,34 @@ export default function EntryRow({ entry }: { entry: Entry }) {
       )}
       {entry.migratedFrom && !closed && <span className="hidden shrink-0 text-[11px] font-semibold text-mute sm:inline">carried over</span>}
       {closed && <span className="shrink-0 text-[11px] font-semibold text-mute">{entry.status}</span>}
+      {entry.type === 'action' && !closed && (delegating ? (
+        <input
+          autoFocus
+          defaultValue={entry.delegatedTo ?? ''}
+          maxLength={24}
+          placeholder="Delegate to…"
+          aria-label="Delegate to"
+          onBlur={(e) => {
+            updateEntry(entry.id, { delegatedTo: e.target.value.trim() || undefined })
+            setDelegating(false)
+          }}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === 'Escape') && e.currentTarget.blur()}
+          className="h-7 w-28 shrink-0 rounded-full bg-white px-3 text-xs font-semibold shadow-pill"
+        />
+      ) : entry.delegatedTo ? (
+        <button onClick={() => setDelegating(true)} title="Change who this is delegated to" className="inline-flex h-7 max-w-28 shrink-0 items-center rounded-full bg-white px-2.5 text-[11px] font-bold shadow-pill">
+          <span className="truncate">→ {entry.delegatedTo}</span>
+        </button>
+      ) : (
+        <button
+          onClick={() => setDelegating(true)}
+          aria-label="Delegate"
+          title="Delegate to someone"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-mute opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-well"
+        >
+          <Forward size={15} strokeWidth={2.2} />
+        </button>
+      ))}
       {!isMood && <BucketPicker compact value={entry.bucketId} onChange={(bucketId) => updateEntry(entry.id, { bucketId })} />}
       {entry.type === 'action' && !closed && (
         <button

@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { ConflictModal } from './components/Account'
 import BackupPanel from './components/BackupPanel'
+import FocusMode from './components/FocusMode'
+import WeeklyReview from './components/WeeklyReview'
 import BucketManager from './components/BucketManager'
 import Onboarding from './components/Onboarding'
 import Sidebar from './components/Sidebar'
@@ -24,6 +26,10 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '.') {
+        e.preventDefault()
+        return set({ focus: !useUI.getState().focus })
+      }
       const v = (e.metaKey || e.ctrlKey) && KEYS[e.key.toLowerCase()]
       if (!v) return
       e.preventDefault()
@@ -54,6 +60,10 @@ export default function App() {
           <Modal open={modal === 'backup'} onClose={() => set({ modal: null })} title="Backup & sync" wide>
             <BackupPanel onDone={() => set({ modal: null })} />
           </Modal>
+          <Modal open={modal === 'review'} onClose={() => set({ modal: null })} title="Weekly review" wide>
+            <WeeklyReview />
+          </Modal>
+          <FocusMode />
         </div>
       )}
     </>
