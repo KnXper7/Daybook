@@ -18,7 +18,6 @@ export interface Entry {
   priority?: 1 | 2 | 3
   status?: 'migrated' | 'dropped' // closed without being done
   migratedFrom?: string
-  delegatedTo?: string // handed to someone else; still yours to follow up
   // events (time-blocking)
   start?: string // HH:MM
   end?: string

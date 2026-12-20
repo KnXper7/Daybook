@@ -29,7 +29,6 @@ export function buildSample(): Data {
     e({ date: t, type: 'action', text: 'Walk for thirty minutes before lunch', bucketId: health, priority: 2, done: true }),
     e({ date: t, type: 'event', text: 'Design review', bucketId: work, start: '14:00', end: '15:00' }),
     e({ date: t, type: 'action', text: 'Call the landlord about the heater', bucketId: home, priority: 3 }),
-    e({ date: addDays(t, -2), type: 'action', text: 'Pull the Q4 numbers for the board deck', bucketId: work, delegatedTo: 'Maya' }),
     e({ date: t, type: 'note', text: 'The weekly review could live on Sundays' }),
     e({ date: t, type: 'action', text: 'Read chapter four of Deep Work', bucketId: learn }),
     // around this week

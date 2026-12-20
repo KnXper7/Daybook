@@ -186,8 +186,7 @@ interface UI {
   date: string
   month: string
   query: string
-  modal: null | 'buckets' | 'backup' | 'review'
-  focus: boolean
+  modal: null | 'buckets' | 'backup'
   set: (p: Partial<Omit<UI, 'set' | 'goToDay'>>) => void
   goToDay: (date: string) => void
 }
@@ -198,7 +197,6 @@ export const useUI = create<UI>()((set) => ({
   month: monthKey(today()),
   query: '',
   modal: null,
-  focus: false,
   set: (p) => set(p),
   goToDay: (date) => set({ view: 'daily', date }),
 }))

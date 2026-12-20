@@ -93,8 +93,6 @@ src/
     BucketManager.tsx      create / rename / recolour / delete buckets
     Onboarding.tsx         first-launch bucket setup + sample-data toggle
     BackupPanel.tsx        account, calendar link, export / import / sample / reset
-    FocusMode.tsx          distraction-free top 3 + deep-work timer (⌘.)
-    WeeklyReview.tsx       weekly scorecard: done / dropped / attention by bucket / waiting on
     Account.tsx            Google button, account card, sync status, conflict chooser
   views/
     DailyLog.tsx           review drawer, the one thing, log stream, top 3, habit rings

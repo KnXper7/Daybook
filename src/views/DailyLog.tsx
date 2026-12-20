@@ -1,4 +1,4 @@
-import { ArrowRight, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Crosshair, Star, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Star, X } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
 import Composer from '../components/Composer'
 import EntryRow from '../components/EntryRow'
@@ -37,13 +37,6 @@ export default function DailyLog() {
             <span className="font-semibold text-mute">, {fmt(date, { month: 'long', day: 'numeric' })}</span>
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button onClick={() => setUI({ focus: true })} title="Focus mode (⌘.)" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold shadow-pill hover:bg-well">
-            <Crosshair size={16} strokeWidth={2.3} /> Focus
-          </button>
-          <button onClick={() => setUI({ modal: 'review' })} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold shadow-pill hover:bg-well">
-            <ChartNoAxesColumn size={16} strokeWidth={2.3} /> Review
-          </button>
         <div className="flex items-center gap-1 rounded-full bg-white p-1 shadow-pill">
           <IconBtn label="Previous day" onClick={() => setUI({ date: addDays(date, -1) })}>
             <ChevronLeft size={18} />
@@ -58,7 +51,6 @@ export default function DailyLog() {
           <IconBtn label="Next day" onClick={() => setUI({ date: addDays(date, 1) })}>
             <ChevronRight size={18} />
           </IconBtn>
-        </div>
         </div>
       </header>
 
@@ -126,8 +118,6 @@ export default function DailyLog() {
             </div>
           </section>
 
-          <WaitingOn />
-
           <section>
             <SectionTitle hint={monthHabits.length ? 'Tap a ring to tick today' : undefined}>Habits</SectionTitle>
             {monthHabits.length === 0 ? (
@@ -151,39 +141,6 @@ export default function DailyLog() {
   )
 }
 
-/** Everything handed to someone else that hasn't come back yet, across all days. */
-function WaitingOn() {
-  const entries = useStore((s) => s.entries)
-  const buckets = useStore((s) => s.buckets)
-  const updateEntry = useStore((s) => s.updateEntry)
-  const goToDay = useUI((s) => s.goToDay)
-  const waiting = useMemo(() => entries.filter((e) => e.type === 'action' && e.delegatedTo && !e.done && !e.status).sort((a, b) => a.date.localeCompare(b.date)), [entries])
-  if (!waiting.length) return null
-  return (
-    <section className="card p-5">
-      <SectionTitle hint="Delegated, not done">Waiting on</SectionTitle>
-      <ul className="space-y-2">
-        {waiting.map((e) => (
-          <li key={e.id} style={bstyle(buckets.find((b) => b.id === e.bucketId)?.color)} className="flex items-start gap-2.5">
-            <span className="mt-0.5">
-              <Checkbox size={22} checked={false} onChange={() => updateEntry(e.id, { done: true })} label={`Mark "${e.text}" done`} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="hand-sm">{e.text}</p>
-              <p className="text-[11px] font-semibold text-mute">
-                <span className="b-text">→ {e.delegatedTo}</span> ·{' '}
-                <button onClick={() => goToDay(e.date)} className="hover:underline">
-                  {fmt(e.date, { month: 'short', day: 'numeric' })}
-                </button>
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 function FocusCheck({ entry }: { entry: Entry }) {
   const updateEntry = useStore((s) => s.updateEntry)
   // White-on-colour variant of the checkbox.
@@ -202,7 +159,7 @@ function ReviewDrawer({ date }: { date: string }) {
   const [open, setOpen] = useState(false)
 
   const { from, open: pending } = useMemo(() => {
-    const open = entries.filter((e) => e.type === 'action' && !e.done && !e.status && !e.delegatedTo && e.date < date)
+    const open = entries.filter((e) => e.type === 'action' && !e.done && !e.status && e.date < date)
     const from = open.reduce((max, e) => (e.date > max ? e.date : max), '')
     return { from, open: open.filter((e) => e.date === from) }
   }, [entries, date])
