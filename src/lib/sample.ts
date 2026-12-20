@@ -1,5 +1,5 @@
 import type { Data, Entry, Habit } from './types'
-import { addDays, dayOf, monthDate, monthKey, today, weekOfMonth } from './dates'
+import { addDays, dayOf, monthDate, monthKey, today } from './dates'
 
 /** Sample journal built around today's date so every view has something to show. */
 export function buildSample(): Data {
@@ -57,23 +57,15 @@ export function buildSample(): Data {
   const timeline: Record<string, string> = {}
   for (let d = 1; d < todayN; d++) if (d % 6 !== 4) timeline[monthDate(month, d)] = lines[(d - 1) % lines.length]
 
-  const mkHabit = (key: string, name: string, letter: string, color: string, offsets: number[]): Habit => {
-    const plan: Record<number, number[]> = {}
-    // Only weeks up to the current one are dialled in.
-    for (let w = 0; w <= weekOfMonth(todayN); w++) plan[w] = offsets.map((o) => w * 7 + o).filter((d) => d <= 31)
-    return { id: `s-h-${key}`, month, name, letter, color, plan }
-  }
+  const mkHabit = (key: string, name: string, letter: string, color: string): Habit => ({ id: `s-h-${key}`, month, name, letter, color, plan: {} })
   const habits = [
-    mkHabit('stretch', 'Morning stretch', 'S', '#55CFA0', [1, 2, 3, 4, 5, 6, 7]),
-    mkHabit('read', 'Read ten pages', 'R', '#6BA6F7', [1, 3, 5, 7]),
-    mkHabit('phone', 'No phone after ten', 'N', '#937DF7', [2, 4, 6]),
+    mkHabit('stretch', 'Morning stretch', 'S', '#55CFA0'),
+    mkHabit('read', 'Read ten pages', 'R', '#6BA6F7'),
+    mkHabit('phone', 'No phone after ten', 'N', '#937DF7'),
   ]
   const habitLog: Record<string, boolean> = {}
   habits.forEach((h, hi) => {
-    for (let d = 1; d < todayN; d++) {
-      const planned = h.plan[weekOfMonth(d)]?.includes(d)
-      if (planned && (d + hi) % 5 !== 0) habitLog[`${h.id}|${monthDate(month, d)}`] = true
-    }
+    for (let d = 1; d < todayN; d++) if ((d + hi) % (hi + 3) !== 0) habitLog[`${h.id}|${monthDate(month, d)}`] = true
   })
   habitLog[`${habits[0].id}|${t}`] = true
 
