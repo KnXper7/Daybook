@@ -97,7 +97,7 @@ src/
   views/
     DailyLog.tsx           review drawer, the one thing, log stream, top 3, habit rings
     CalendarView.tsx       week time-blocking grid + month grid
-    MonthlyLog.tsx         timeline + habit grid | action plan, habit rings
+    MonthlyLog.tsx         timeline + habit grid | action plan, habits, weekly dial-in
     IndexView.tsx          search across everything, filter by type and bucket
 src-tauri/                 macOS wrapper (config, capabilities, Rust entry, icons)
 ```
