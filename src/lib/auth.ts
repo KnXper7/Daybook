@@ -16,6 +16,8 @@ export interface AuthState {
   feedUrl?: string
   enableFeed: () => Promise<void>
   signIn: () => Promise<void>
+  /** Email + password; `create` makes a new account instead of signing in. */
+  signInEmail: (email: string, password: string, create: boolean) => Promise<void>
   signOut: () => Promise<void>
   resolveConflict: (keep: 'cloud' | 'device') => void
 }
@@ -26,6 +28,7 @@ export const useAuth = create<AuthState>()(() => ({
   sync: 'idle',
   conflict: false,
   signIn: async () => {},
+  signInEmail: async () => {},
   signOut: async () => {},
   resolveConflict: () => {},
   enableFeed: async () => {},

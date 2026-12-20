@@ -1,5 +1,13 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth'
 import { doc, getDoc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore'
 import { getStorage, ref as fileRef, uploadString } from 'firebase/storage'
 import { firebaseConfig } from '../firebase.config'
@@ -36,6 +44,11 @@ const message = (e: unknown) => {
     return 'The calendar feed needs Firebase Storage: enable it in the console and publish storage.rules.'
   if (code === 'permission-denied') return 'Firestore refused access. Check that the security rules are published.'
   if (code === 'auth/unauthorized-domain') return "This site's domain isn't authorised in Firebase Authentication settings."
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return "That email and password don't match an account."
+  if (code === 'auth/email-already-in-use') return 'An account with that email already exists. Sign in instead.'
+  if (code === 'auth/weak-password') return 'Use a password of at least 6 characters.'
+  if (code === 'auth/invalid-email') return "That doesn't look like an email address."
+  if (code === 'auth/operation-not-allowed') return "This sign-in method isn't enabled in Firebase Authentication yet."
   if (code === 'auth/popup-blocked') return 'The sign-in popup was blocked. Allow popups for this site and try again.'
   return e instanceof Error ? e.message : String(e)
 }
@@ -71,6 +84,14 @@ export function start() {
         if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') set({ error: message(e) })
       }
     },
+    signInEmail: async (email, password, create) => {
+      try {
+        set({ error: undefined })
+        await (create ? createUserWithEmailAndPassword : signInWithEmailAndPassword)(auth, email, password)
+      } catch (e) {
+        set({ error: message(e) })
+      }
+    },
     signOut: () => signOut(auth),
   })
 
@@ -81,7 +102,7 @@ export function start() {
       return
     }
     const uid = user.uid
-    set({ ready: true, user: { uid, name: user.displayName ?? 'Signed in', email: user.email ?? '' }, error: undefined })
+    set({ ready: true, user: { uid, name: user.displayName ?? user.email?.split('@')[0] ?? 'Signed in', email: user.email ?? '' }, error: undefined })
     const ref = doc(db, 'users', uid, 'journal', 'main')
     const linked = () => readLink()?.uid === uid
 

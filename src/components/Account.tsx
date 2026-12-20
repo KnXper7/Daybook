@@ -1,4 +1,5 @@
 import { Check, CloudOff, LoaderCircle, LogOut, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 import { cloudAvailable, cloudConfigured, useAuth } from '../lib/auth'
 import { ACCENT, bstyle } from '../lib/colors'
 import { Btn, Modal } from './ui'
@@ -48,6 +49,58 @@ export function GoogleButton({ className = '' }: { className?: string }) {
   )
 }
 
+/** Tucked behind a link so the default view stays one button. */
+function EmailForm() {
+  const signInEmail = useAuth((s) => s.signInEmail)
+  const [open, setOpen] = useState(false)
+  const [create, setCreate] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  if (!open)
+    return (
+      <button onClick={() => setOpen(true)} className="mt-2 text-xs font-bold b-text hover:underline">
+        Use email and password instead
+      </button>
+    )
+  const field = 'h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-[13px] font-medium placeholder:text-mute'
+  return (
+    <form
+      className="mt-3 space-y-2"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setBusy(true)
+        await signInEmail(email.trim(), password, create)
+        setBusy(false)
+      }}
+    >
+      <div className="flex flex-wrap gap-2">
+        <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" aria-label="Email" className={field} />
+        <input
+          type="password"
+          required
+          minLength={6}
+          autoComplete={create ? 'new-password' : 'current-password'}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+          aria-label="Password"
+          className={field}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" onClick={() => setCreate((c) => !c)} className="text-xs font-bold b-text hover:underline">
+          {create ? 'I already have an account' : 'Create an account'}
+        </button>
+        <Btn type="submit" disabled={busy || !email || password.length < 6}>
+          {create ? 'Create account' : 'Sign in'}
+        </Btn>
+      </div>
+    </form>
+  )
+}
+
 /** Sign-in / account row for the Backup panel and onboarding. */
 export function AccountCard() {
   const { user, error, signOut } = useAuth()
@@ -79,12 +132,15 @@ export function AccountCard() {
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-bold">Sync across devices</p>
-            <p className="text-xs text-mute">Sign in to keep one journal everywhere.</p>
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-bold">Sync across devices</p>
+              <p className="text-xs text-mute">Sign in to keep one journal everywhere.</p>
+            </div>
+            <GoogleButton />
           </div>
-          <GoogleButton />
+          <EmailForm />
         </div>
       )}
       {error && (
