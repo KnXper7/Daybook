@@ -1,7 +1,7 @@
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Star, X } from 'lucide-react'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type DragEvent } from 'react'
 import Composer from '../components/Composer'
-import EntryRow from '../components/EntryRow'
+import EntryRow, { dragProps } from '../components/EntryRow'
 import HabitRingCard from '../components/HabitRingCard'
 import { Checkbox, FloatBadge, IconBtn, Pill, SectionTitle } from '../components/ui'
 import { ACCENT, bstyle } from '../lib/colors'
@@ -26,6 +26,41 @@ export default function DailyLog() {
   const colorOf = (e?: Entry) => buckets.find((b) => b.id === e?.bucketId)?.color
   const actions = day.filter((e) => e.type === 'action' && !e.status)
   const doneCount = actions.filter((e) => e.done).length
+
+  // Drag an action onto a slot to rank it; drop a ranked one back on the log to unflag it.
+  const dragId = useUI((s) => s.dragId)
+  const dragged = dragId ? day.find((e) => e.id === dragId && e.type === 'action' && !e.status) : undefined
+  const [overSlot, setOverSlot] = useState<number | null>(null)
+  const endDrag = () => {
+    setOverSlot(null)
+    setUI({ dragId: null })
+  }
+  const slotDrop = (slot: 1 | 2 | 3) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!dragged) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+      setOverSlot(slot)
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverSlot((o) => (o === slot ? null : o))
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      if (dragged) useStore.getState().setPriority(dragged.id, slot)
+      endDrag()
+    },
+  })
+  const logDrop = {
+    onDragOver: (e: DragEvent) => dragged?.priority && e.preventDefault(),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      if (dragged?.priority) useStore.getState().setPriority(dragged.id, undefined)
+      endDrag()
+    },
+  }
+  const target = (slot: number) =>
+    dragged ? `outline-2 outline-offset-2 outline-[#937DF7] ${overSlot === slot ? 'scale-[1.02] outline-solid' : 'outline-dashed'}` : ''
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -59,7 +94,11 @@ export default function DailyLog() {
           {isToday && <ReviewDrawer date={date} />}
 
           {/* The one thing */}
-          <div className="relative card p-2.5" style={bstyle(colorOf(top[0]) ?? ACCENT)}>
+          <div
+            className={`relative card p-2.5 transition ${target(1)}`}
+            style={bstyle(colorOf(top[0]) ?? ACCENT)}
+            {...slotDrop(1)}
+          >
             <div className="rounded-[20px] b-fill px-6 pt-5 pb-7">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase opacity-85">
                 <Star size={13} strokeWidth={2.6} /> The one thing
@@ -70,7 +109,9 @@ export default function DailyLog() {
                   <p className={`hand !text-[2rem] ${top[0].done ? 'line-through opacity-70' : ''}`}>{top[0].text}</p>
                 </div>
               ) : (
-                <p className="hand opacity-90">What single action would make today a success? Flag it below.</p>
+                <p className="hand opacity-90">
+                  {dragged ? 'Drop it here: this is the one thing.' : 'What single action would make today a success? Drag it here, or flag it below.'}
+                </p>
               )}
             </div>
             <FloatBadge className="-top-2 -left-1 !h-8 !px-3 !text-sm">1</FloatBadge>
@@ -80,7 +121,7 @@ export default function DailyLog() {
           </div>
 
           {/* The stream */}
-          <section className="card p-5">
+          <section className={`card p-5 transition ${dragged?.priority ? 'outline-2 outline-offset-2 outline-dashed outline-[#c9c9d2]' : ''}`} {...logDrop}>
             <SectionTitle hint={actions.length ? `${doneCount} of ${actions.length} actions done` : undefined}>Daily log</SectionTitle>
             {day.length === 0 ? (
               <p className="px-2 py-6 text-center text-sm text-mute">
@@ -101,17 +142,23 @@ export default function DailyLog() {
 
         <aside className="space-y-6">
           <section className="card p-5">
-            <SectionTitle hint="Flag actions to rank">Top 3</SectionTitle>
+            <SectionTitle hint="Drag actions here">Top 3</SectionTitle>
             <div className="space-y-2.5">
               {top.map((e, i) => (
-                <div key={i} style={bstyle(colorOf(e) ?? (e ? undefined : '#D5D5DC'))} className="relative rounded-2xl b-soft py-2.5 pr-3 pl-9">
+                <div
+                  key={i}
+                  style={bstyle(colorOf(e) ?? (e ? undefined : '#D5D5DC'))}
+                  className={`relative rounded-2xl b-soft py-2.5 pr-3 pl-9 transition ${e ? 'cursor-grab active:cursor-grabbing' : ''} ${target(i + 1)}`}
+                  {...(e ? dragProps(e.id) : {})}
+                  {...slotDrop((i + 1) as 1 | 2 | 3)}
+                >
                   <span className="absolute top-1/2 -left-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full b-fill text-xs font-extrabold shadow-pill ring-[2.5px] ring-white">
                     {i + 1}
                   </span>
                   {e ? (
                     <p className={`hand-sm ${e.done ? 'text-mute line-through' : ''}`}>{e.text}</p>
                   ) : (
-                    <p className="text-xs font-medium text-mute">{i === 0 ? 'Your must-do' : 'Open'}</p>
+                    <p className="text-xs font-medium text-mute">{dragged ? 'Drop here' : i === 0 ? 'Your must-do' : 'Open'}</p>
                   )}
                 </div>
               ))}

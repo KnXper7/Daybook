@@ -108,8 +108,8 @@ export const useStore = create<State>()(
           return {
             entries: s.entries.map((e) => {
               if (e.id === id) return { ...e, priority: p }
-              // A rank belongs to one action per day.
-              if (p && e.date === target.date && e.priority === p) return { ...e, priority: undefined }
+              // A rank belongs to one action per day: whoever held it takes the mover's old rank (a swap).
+              if (p && e.date === target.date && e.priority === p) return { ...e, priority: target.priority }
               return e
             }),
           }
@@ -187,6 +187,8 @@ interface UI {
   month: string
   query: string
   modal: null | 'buckets' | 'backup'
+  /** The entry being dragged towards a Top 3 slot, if any. */
+  dragId: string | null
   set: (p: Partial<Omit<UI, 'set' | 'goToDay'>>) => void
   goToDay: (date: string) => void
 }
@@ -197,6 +199,7 @@ export const useUI = create<UI>()((set) => ({
   month: monthKey(today()),
   query: '',
   modal: null,
+  dragId: null,
   set: (p) => set(p),
   goToDay: (date) => set({ view: 'daily', date }),
 }))

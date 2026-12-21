@@ -1,9 +1,28 @@
-import { ChevronRight, Flag, Trash2, X } from 'lucide-react'
+import { ChevronRight, Flag, GripVertical, Trash2, X } from 'lucide-react'
+import type { DragEvent } from 'react'
 import type { Entry } from '../lib/types'
 import { bstyle, moodOf } from '../lib/colors'
 import { fmtTime } from '../lib/dates'
-import { useBucket, useStore } from '../lib/store'
+import { useBucket, useStore, useUI } from '../lib/store'
 import { AutoText, BucketPicker, Checkbox } from './ui'
+
+const DRAG_MIME = 'application/x-daybook-entry'
+
+/** Props that make an element carry an entry towards a Top 3 slot. */
+export function dragProps(id: string, image?: (e: DragEvent) => HTMLElement | null) {
+  return {
+    draggable: true,
+    onDragStart: (e: DragEvent) => {
+      e.dataTransfer.setData(DRAG_MIME, id)
+      e.dataTransfer.effectAllowed = 'move'
+      const el = image?.(e)
+      if (el) e.dataTransfer.setDragImage(el, 18, 18)
+      // Restyling the page inside dragstart can cancel the drag in Chrome, so wait a tick.
+      setTimeout(() => useUI.getState().set({ dragId: id }), 0)
+    },
+    onDragEnd: () => useUI.getState().set({ dragId: null }),
+  }
+}
 
 /** The BuJo signifier for an entry: checkbox, circle, dash or mood. */
 export function Signifier({ entry }: { entry: Entry }) {
@@ -44,11 +63,22 @@ export default function EntryRow({ entry }: { entry: Entry }) {
   return (
     <div
       style={bstyle(color)}
+      data-row
       className={`group relative flex min-h-11 items-center gap-2.5 rounded-2xl py-1 pr-1.5 pl-2.5 transition-colors ${entry.priority ? 'b-soft' : ''}`}
     >
       {entry.priority && (
         <span className="absolute -top-2 -left-2 grid h-6 w-6 place-items-center rounded-full b-fill text-[11px] font-extrabold shadow-pill ring-[2.5px] ring-white">
           {entry.priority}
+        </span>
+      )}
+      {entry.type === 'action' && !closed && (
+        <span
+          {...dragProps(entry.id, (e) => (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-row]'))}
+          title="Drag into the top 3"
+          aria-label="Drag into the top 3"
+          className="-mr-1.5 -ml-1.5 hidden h-7 w-4 shrink-0 cursor-grab place-items-center text-mute opacity-0 transition group-hover:opacity-100 active:cursor-grabbing min-[640px]:grid"
+        >
+          <GripVertical size={14} />
         </span>
       )}
       <Signifier entry={entry} />
