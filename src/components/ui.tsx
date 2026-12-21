@@ -152,6 +152,7 @@ export function Segmented<T extends string>({
     <div className="inline-flex rounded-full bg-well p-1">
       {options.map((o) => (
         <button
+          type="button"
           key={o.value}
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
@@ -211,6 +212,7 @@ export function IconBtn({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-label={label}
       title={label}
@@ -268,6 +270,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
     <div className="flex flex-wrap items-center gap-2">
       {PALETTE.map((p) => (
         <button
+          type="button"
           key={p.hex}
           aria-label={p.name}
           title={p.name}
@@ -338,7 +341,7 @@ export function BucketPicker({
           <div className={`absolute right-0 z-50 w-48 card p-2 ${up ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
             {buckets.map((b) => (
               <button
-        type="button"
+                type="button"
                 key={b.id}
                 onClick={() => pick(b.id)}
                 style={bstyle(b.color)}
@@ -350,7 +353,7 @@ export function BucketPicker({
               </button>
             ))}
             <button
-        type="button"
+              type="button"
               onClick={() => pick(undefined)}
               className="flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-[13px] font-semibold text-mute hover:bg-well"
             >

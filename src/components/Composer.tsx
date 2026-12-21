@@ -65,6 +65,7 @@ export default function Composer({ date }: { date: string }) {
           <div className="flex flex-wrap gap-1">
             {MOODS.map((m) => (
               <button
+                type="button"
                 key={m.key}
                 onClick={() => setMood(m.key)}
                 aria-label={m.label}
