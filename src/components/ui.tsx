@@ -318,6 +318,7 @@ export function BucketPicker({
   return (
     <div className="relative shrink-0">
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={`Bucket: ${cur?.name ?? 'none'}`}
         title={cur?.name ?? 'No bucket'}
@@ -337,6 +338,7 @@ export function BucketPicker({
           <div className={`absolute right-0 z-50 w-48 card p-2 ${up ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
             {buckets.map((b) => (
               <button
+        type="button"
                 key={b.id}
                 onClick={() => pick(b.id)}
                 style={bstyle(b.color)}
@@ -348,6 +350,7 @@ export function BucketPicker({
               </button>
             ))}
             <button
+        type="button"
               onClick={() => pick(undefined)}
               className="flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-[13px] font-semibold text-mute hover:bg-well"
             >
